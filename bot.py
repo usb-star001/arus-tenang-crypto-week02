@@ -95,10 +95,14 @@ def target_gross(equity: float, gross_cap: float) -> float:
 
 def slice_notional(equity: float, current_notional: float, gross: float) -> float:
     """Next opening slice in USD; 0 when at/above target or slice too small."""
+    if equity <= 0 or gross <= 0:
+        return 0.0
     remaining = gross * equity - current_notional
     if remaining < 0.05 * equity:
         return 0.0
-    return min(SLICE_FRAC * equity, remaining)
+    slice_usd = min(SLICE_FRAC * equity, remaining)
+    # Dust slices waste a tagged order and a fill slot; skip anything tiny.
+    return slice_usd if slice_usd >= 500.0 else 0.0
 
 
 def score_closes(closes: list[float]) -> float | None:
